@@ -1,0 +1,97 @@
+{
+  "name": "sjx-vpn",
+  "productName": "小苏VPN",
+  "private": true,
+  "version": "0.1.0",
+  "description": "小苏VPN 桌面端 — 内网安全接入",
+  "author": "LOXXVE",
+  "main": "electron/main.mjs",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm build:electron-code && concurrently -k -n vite,electron -c blue,magenta \"pnpm dev:vite\" \"pnpm dev:electron\"",
+    "dev:vite": "vite",
+    "dev:electron": "wait-on tcp:5173 && cross-env NODE_ENV=development electron .",
+    "build": "pnpm build:electron-code && pnpm build:renderer && pnpm build:package",
+    "build:electron-code": "tsup --config electron/tsup.config.ts",
+    "build:renderer": "tsc -b && vite build",
+    "build:package": "electron-builder --win",
+    "build:mac": "pnpm build:electron-code && pnpm build:renderer && electron-builder --mac",
+    "build:all": "pnpm build:electron-code && pnpm build:renderer && electron-builder -mw",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "oxlint": "^1.94.0",
+    "tsup": "^9.0.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "wait-on": "^9.5.1"
+  },
+  "build": {
+    "appId": "cn.loxxve.sjx-vpn",
+    "productName": "小苏VPN",
+    "copyright": "Copyright © 2026 LOXXVE",
+    "asar": true,
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "electron/resources",
+        "to": "resources"
+      }
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "小苏VPN",
+      "uninstallDisplayName": "小苏VPN"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.productivity"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+release/
+*.zip
+*.exe
+*.asar
+*.blockmap
+win-unpacked/
+.DS_Store
+dist/
+.env
+.env.local
