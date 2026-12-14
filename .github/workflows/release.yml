@@ -13,14 +13,14 @@ jobs:
         include:
           - name: Windows
             os: windows-latest
-            artifact: |
-              release/**/*.exe
-              release/**/*portable*.zip
+            artifact_patterns: |
+              release/*.exe
+              release/*portable*.zip
           - name: macOS
             os: macos-latest
-            artifact: |
-              release/**/*.dmg
-              release/**/*.zip
+            artifact_patterns: |
+              release/*.dmg
+              release/*.zip
 
     runs-on: ${{ matrix.os }}
 
@@ -51,7 +51,6 @@ jobs:
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
-          DEBUG: electron-builder
 
       - name: Package for macOS
         if: matrix.name == 'macOS'
@@ -59,29 +58,21 @@ jobs:
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
-          DEBUG: electron-builder
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         if: success()
         with:
           name: sjx-vpn-${{ matrix.name }}
-          path: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact_patterns }}
           retention-days: 7
 
-      - name: SCP to deploy server
-        uses: appleboy/scp-action@v0.1.7
+      - name: Setup SSH & SCP
         if: success()
-        with:
-          host: 122.51.112.190
-          port: "22"
-          username: root
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          strict: false
-          source: |
-            release/*.exe
-            release/*.dmg
-            release/*.zip
-          target: /opt/vpn-site/downloads/
-          overwrite: true
-          rm: false
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -p 22 122.51.112.190 >> ~/.ssh/known_hosts 2>/dev/null
+          scp -P 22 -o StrictHostKeyChecking=no release/* root@122.51.112.190:/opt/vpn-site/downloads/
+        shell: bash
