@@ -30,19 +30,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node + pnpm
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-          # 让 setup-node 自动装 pnpm
-          check-latest: false
 
-      - name: Install pnpm (explicit)
-        run: npm install -g pnpm@9
+      - name: Install pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare pnpm@9 --activate
 
       - name: Install deps
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
       - name: Build
         run: pnpm build:electron
@@ -65,7 +64,6 @@ jobs:
           port: "22"
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          # 跳过 host key 检查（首次连接）
           strict: false
           source: |
             dist/*.exe
