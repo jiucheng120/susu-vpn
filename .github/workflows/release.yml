@@ -47,7 +47,7 @@ jobs:
 
       - name: Package for Windows
         if: matrix.name == 'Windows'
-        run: npx electron-builder --win --x64
+        run: npx electron-builder --win --x64 --publish never
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
@@ -55,7 +55,7 @@ jobs:
 
       - name: Package for macOS
         if: matrix.name == 'macOS'
-        run: npx electron-builder --mac --x64 --arm64
+        run: npx electron-builder --mac --x64 --publish never
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
