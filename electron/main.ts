@@ -7,7 +7,7 @@
  *  3. 管理 wireguard-go 子进程生命周期
  */
 
-import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, dialog, Menu } from 'electron';
 import { spawn, ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -80,6 +80,118 @@ function createWindow() {
 
 app.whenReady().then(() => {
   createWindow();
+
+  // 中文菜单
+  const isMac = process.platform === 'darwin';
+  const template: Electron.MenuItemConstructorOptions[] = [
+    ...(isMac
+      ? [{
+          label: app.name,
+          submenu: [
+            { role: 'about', label: '关于小苏VPN' },
+            { type: 'separator' },
+            { role: 'hide', label: '隐藏' },
+            { role: 'hideOthers', label: '隐藏其他' },
+            { role: 'unhide', label: '显示' },
+            { type: 'separator' },
+            { role: 'quit', label: '退出' },
+          ],
+        } as Electron.MenuItemConstructorOptions]
+      : []),
+    {
+      label: '文件',
+      submenu: [
+        {
+          label: '打开配置目录',
+          click: () => shell.openPath(getUserDataDir()),
+        },
+        { type: 'separator' },
+        isMac ? { role: 'close', label: '关闭窗口' } : { role: 'quit', label: '退出' },
+      ],
+    },
+    {
+      label: '编辑',
+      submenu: [
+        { role: 'undo', label: '撤销' },
+        { role: 'redo', label: '重做' },
+        { type: 'separator' },
+        { role: 'cut', label: '剪切' },
+        { role: 'copy', label: '复制' },
+        { role: 'paste', label: '粘贴' },
+        ...(isMac
+          ? [
+              { role: 'pasteAndMatchStyle' as const, label: '粘贴并匹配格式' },
+              { role: 'delete' as const, label: '删除' },
+              { role: 'selectAll' as const, label: '全选' },
+              { type: 'separator' as const },
+              {
+                label: '输入法',
+                submenu: [
+                  { role: 'toggleCharacterPanel' as const, label: '显示字符面板' },
+                ],
+              },
+            ]
+          : [
+              { role: 'delete' as const, label: '删除' },
+              { type: 'separator' as const },
+              { role: 'selectAll' as const, label: '全选' },
+            ]),
+      ],
+    },
+    {
+      label: '视图',
+      submenu: [
+        { role: 'reload', label: '重新加载' },
+        { role: 'forceReload', label: '强制重新加载' },
+        { type: 'separator' },
+        { role: 'resetZoom', label: '实际大小' },
+        { role: 'zoomIn', label: '放大' },
+        { role: 'zoomOut', label: '缩小' },
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: '全屏' },
+      ],
+    },
+    {
+      label: '窗口',
+      submenu: isMac
+        ? [
+            { role: 'minimize', label: '最小化' },
+            { role: 'zoom', label: '缩放' },
+            { type: 'separator' },
+            { role: 'front', label: '全部置于顶层' },
+          ]
+        : [
+            { role: 'minimize', label: '最小化' },
+            { role: 'zoom', label: '缩放' },
+          ],
+    },
+    {
+      label: '帮助',
+      submenu: [
+        {
+          label: '使用手册',
+          click: () => shell.openExternal('https://vpn.loxxve.cn/welcome'),
+        },
+        {
+          label: 'Headscale 网关',
+          click: () => shell.openExternal('https://vpn.loxxve.cn'),
+        },
+        { type: 'separator' },
+        {
+          label: '版本信息',
+          click: () => {
+            dialog.showMessageBox({
+              type: 'info',
+              title: '关于小苏VPN',
+              message: `小苏VPN v${app.getVersion()}`,
+              detail: '企业内网安全接入客户端\n\n基于 WireGuard + Headscale + 飞书 SSO',
+            });
+          },
+        },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

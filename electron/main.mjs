@@ -1,5 +1,5 @@
 // electron/main.ts
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, ipcMain, shell, dialog, Menu } from "electron";
 import { spawn } from "child_process";
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from "fs";
 import { join, resolve, dirname } from "path";
@@ -51,6 +51,110 @@ function createWindow() {
 }
 app.whenReady().then(() => {
   createWindow();
+  const isMac = process.platform === "darwin";
+  const template = [
+    ...isMac ? [{
+      label: app.name,
+      submenu: [
+        { role: "about", label: "\u5173\u4E8E\u5C0F\u82CFVPN" },
+        { type: "separator" },
+        { role: "hide", label: "\u9690\u85CF" },
+        { role: "hideOthers", label: "\u9690\u85CF\u5176\u4ED6" },
+        { role: "unhide", label: "\u663E\u793A" },
+        { type: "separator" },
+        { role: "quit", label: "\u9000\u51FA" }
+      ]
+    }] : [],
+    {
+      label: "\u6587\u4EF6",
+      submenu: [
+        {
+          label: "\u6253\u5F00\u914D\u7F6E\u76EE\u5F55",
+          click: () => shell.openPath(getUserDataDir())
+        },
+        { type: "separator" },
+        isMac ? { role: "close", label: "\u5173\u95ED\u7A97\u53E3" } : { role: "quit", label: "\u9000\u51FA" }
+      ]
+    },
+    {
+      label: "\u7F16\u8F91",
+      submenu: [
+        { role: "undo", label: "\u64A4\u9500" },
+        { role: "redo", label: "\u91CD\u505A" },
+        { type: "separator" },
+        { role: "cut", label: "\u526A\u5207" },
+        { role: "copy", label: "\u590D\u5236" },
+        { role: "paste", label: "\u7C98\u8D34" },
+        ...isMac ? [
+          { role: "pasteAndMatchStyle", label: "\u7C98\u8D34\u5E76\u5339\u914D\u683C\u5F0F" },
+          { role: "delete", label: "\u5220\u9664" },
+          { role: "selectAll", label: "\u5168\u9009" },
+          { type: "separator" },
+          {
+            label: "\u8F93\u5165\u6CD5",
+            submenu: [
+              { role: "toggleCharacterPanel", label: "\u663E\u793A\u5B57\u7B26\u9762\u677F" }
+            ]
+          }
+        ] : [
+          { role: "delete", label: "\u5220\u9664" },
+          { type: "separator" },
+          { role: "selectAll", label: "\u5168\u9009" }
+        ]
+      ]
+    },
+    {
+      label: "\u89C6\u56FE",
+      submenu: [
+        { role: "reload", label: "\u91CD\u65B0\u52A0\u8F7D" },
+        { role: "forceReload", label: "\u5F3A\u5236\u91CD\u65B0\u52A0\u8F7D" },
+        { type: "separator" },
+        { role: "resetZoom", label: "\u5B9E\u9645\u5927\u5C0F" },
+        { role: "zoomIn", label: "\u653E\u5927" },
+        { role: "zoomOut", label: "\u7F29\u5C0F" },
+        { type: "separator" },
+        { role: "togglefullscreen", label: "\u5168\u5C4F" }
+      ]
+    },
+    {
+      label: "\u7A97\u53E3",
+      submenu: isMac ? [
+        { role: "minimize", label: "\u6700\u5C0F\u5316" },
+        { role: "zoom", label: "\u7F29\u653E" },
+        { type: "separator" },
+        { role: "front", label: "\u5168\u90E8\u7F6E\u4E8E\u9876\u5C42" }
+      ] : [
+        { role: "minimize", label: "\u6700\u5C0F\u5316" },
+        { role: "zoom", label: "\u7F29\u653E" }
+      ]
+    },
+    {
+      label: "\u5E2E\u52A9",
+      submenu: [
+        {
+          label: "\u4F7F\u7528\u624B\u518C",
+          click: () => shell.openExternal("https://vpn.loxxve.cn/welcome")
+        },
+        {
+          label: "Headscale \u7F51\u5173",
+          click: () => shell.openExternal("https://vpn.loxxve.cn")
+        },
+        { type: "separator" },
+        {
+          label: "\u7248\u672C\u4FE1\u606F",
+          click: () => {
+            dialog.showMessageBox({
+              type: "info",
+              title: "\u5173\u4E8E\u5C0F\u82CFVPN",
+              message: `\u5C0F\u82CFVPN v${app.getVersion()}`,
+              detail: "\u4F01\u4E1A\u5185\u7F51\u5B89\u5168\u63A5\u5165\u5BA2\u6237\u7AEF\n\n\u57FA\u4E8E WireGuard + Headscale + \u98DE\u4E66 SSO"
+            });
+          }
+        }
+      ]
+    }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
