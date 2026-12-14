@@ -47,20 +47,23 @@ jobs:
 
       - name: Package for Windows
         if: matrix.name == 'Windows'
-        run: pnpm build:package
+        run: npx electron-builder --win --x64
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+          DEBUG: electron-builder
 
       - name: Package for macOS
         if: matrix.name == 'macOS'
-        run: electron-builder --mac
+        run: npx electron-builder --mac --x64 --arm64
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+          DEBUG: electron-builder
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: sjx-vpn-${{ matrix.name }}
           path: ${{ matrix.artifact }}
@@ -68,6 +71,7 @@ jobs:
 
       - name: SCP to deploy server
         uses: appleboy/scp-action@v0.1.7
+        if: success()
         with:
           host: 122.51.112.190
           port: "22"
