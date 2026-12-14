@@ -13,14 +13,8 @@ jobs:
         include:
           - name: Windows
             os: windows-latest
-            artifact_patterns: |
-              release/*.exe
-              release/*portable*.zip
           - name: macOS
             os: macos-latest
-            artifact_patterns: |
-              release/*.dmg
-              release/*.zip
 
     runs-on: ${{ matrix.os }}
 
@@ -59,20 +53,44 @@ jobs:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
 
+      # 先收集要上传的文件（排除 win-unpacked 等大目录）
+      - name: Collect deployable files
+        id: collect
+        run: |
+          # 只留可分发的文件
+          cd release
+          ls -la
+          # 列出要上传的文件
+          find . -maxdepth 1 \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' -o -name '*.yml' -o -name '*.blockmap' \) -type f | tee ../artifacts.txt
+        shell: bash
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         if: success()
         with:
           name: sjx-vpn-${{ matrix.name }}
-          path: ${{ matrix.artifact_patterns }}
+          path: release/*
+          include-hidden-files: false
           retention-days: 7
 
-      - name: Setup SSH & SCP
+      - name: Setup SSH
         if: success()
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -p 22 122.51.112.190 >> ~/.ssh/known_hosts 2>/dev/null
-          scp -P 22 -o StrictHostKeyChecking=no release/* root@122.51.112.190:/opt/vpn-site/downloads/
+        shell: bash
+
+      - name: SCP deployable files only
+        if: success()
+        run: |
+          cd release
+          # 只传真正的分发包（排除 unpacked 目录）
+          for f in *.exe *.dmg *.zip *.yml *.blockmap; do
+            if [ -f "$f" ]; then
+              echo "SCP: $f"
+              scp -P 22 -o StrictHostKeyChecking=no "$f" root@122.51.112.190:/opt/vpn-site/downloads/
+            fi
+          done
         shell: bash
