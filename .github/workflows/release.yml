@@ -1,9 +1,11 @@
-name: Release 小苏VPN
+name: Build 小苏VPN
 
+# 分支流水线：main 分支 push 自动构建（不打 tag）
+# Windows: .exe 安装版 + .zip portable
+# macOS: .dmg + .zip
 on:
   push:
-    tags:
-      - 'v*'  # 比如 v0.1.0
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -40,9 +42,7 @@ jobs:
       - name: Build
         run: pnpm build:electron
         env:
-          # 国内镜像加速 electron 下载
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
-          # electron-builder NSIS 二进制
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
 
       - name: Upload artifact
@@ -50,20 +50,20 @@ jobs:
         with:
           name: sjx-vpn-${{ matrix.name }}
           path: ${{ matrix.artifact }}
+          retention-days: 7
 
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
+      # 两个平台都 SCP 到服务器 downloads 目录
+      - name: SCP to deploy server
+        uses: appleboy/scp-action@v0.1.7
         with:
-          path: artifacts
-          merge-multiple: true
-
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: artifacts/**/*
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref, 'beta') || contains(github.ref, 'alpha') }}
+          host: 122.51.112.190
+          port: 22
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*portable*.zip
+          target: /opt/vpn-site/downloads/
+          overwrite: true
+          rm: false
