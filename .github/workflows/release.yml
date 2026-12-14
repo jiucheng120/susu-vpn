@@ -1,8 +1,5 @@
 name: Build 小苏VPN
 
-# 分支流水线：main 分支 push 自动构建（不打 tag）
-# Windows: .exe 安装版 + .zip portable
-# macOS: .dmg + .zip
 on:
   push:
     branches: [main]
@@ -17,13 +14,13 @@ jobs:
           - name: Windows
             os: windows-latest
             artifact: |
-              dist/**/*Setup*.exe
-              dist/**/*portable*.zip
+              release/**/*.exe
+              release/**/*portable*.zip
           - name: macOS
             os: macos-latest
             artifact: |
-              dist/**/*.dmg
-              dist/**/*.zip
+              release/**/*.dmg
+              release/**/*.zip
 
     runs-on: ${{ matrix.os }}
 
@@ -43,8 +40,21 @@ jobs:
       - name: Install deps
         run: pnpm install
 
-      - name: Build
-        run: pnpm build:electron
+      - name: Build electron code + renderer
+        run: |
+          pnpm build:electron-code
+          pnpm build:renderer
+
+      - name: Package for Windows
+        if: matrix.name == 'Windows'
+        run: pnpm build:package
+        env:
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+
+      - name: Package for macOS
+        if: matrix.name == 'macOS'
+        run: electron-builder --mac
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
@@ -56,7 +66,6 @@ jobs:
           path: ${{ matrix.artifact }}
           retention-days: 7
 
-      # 两个平台都 SCP 到服务器 downloads 目录
       - name: SCP to deploy server
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -66,9 +75,9 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           strict: false
           source: |
-            dist/*.exe
-            dist/*.dmg
-            dist/*portable*.zip
+            release/*.exe
+            release/*.dmg
+            release/*.zip
           target: /opt/vpn-site/downloads/
           overwrite: true
           rm: false
